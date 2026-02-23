@@ -2,7 +2,7 @@
 <html lang="he">
 <head>
 <meta charset="UTF-8">
-<title>רכב נמלה פרימיום</title>
+<title>חיקוי נמלה משחק רכב</title>
 <style>
 body{
     margin:0;
@@ -45,8 +45,8 @@ canvas{
     <h2>חנות סקינים</h2>
     <p>נקודות: <span id="pointsDisplay"></span></p>
     <button onclick="buySkin('blue',0)">כחול (חינם)</button>
-    <button onclick="buySkin('green',5)">ירוק (5 נק')</button>
-    <button onclick="buySkin('gold',10)">זהב (10 נק')</button>
+    <button onclick="buySkin('green',10)">ירוק (10)</button>
+    <button onclick="buySkin('gold',25)">זהב (25)</button>
     <br>
     <button onclick="backToMenu()">חזרה</button>
 </div>
@@ -63,17 +63,33 @@ const ctx = canvas.getContext("2d");
 
 let lane = 1;
 let obstacle;
-let speed = 4;
+let speed = 5;
 let score = 0;
-let points = 0;
+let points = parseInt(localStorage.getItem("points")) || 0;
+let skin = localStorage.getItem("skin") || "blue";
 let gameRunning = false;
-let skin = "blue";
+
+/* ================= TTS מקצועי בלי דיליי ================= */
+
+let voice = null;
+
+function initVoice() {
+    const voices = speechSynthesis.getVoices();
+    voice = voices.find(v => v.lang.includes("he")) || voices[0];
+}
+
+speechSynthesis.onvoiceschanged = initVoice;
 
 function speak(text){
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang="he-IL";
-    speechSynthesis.speak(u);
+    speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.voice = voice;
+    utter.rate = 1.15;
+    utter.pitch = 1;
+    speechSynthesis.speak(utter);
 }
+
+/* ======================================================== */
 
 function drawRoad(){
     ctx.fillStyle="#222";
@@ -97,7 +113,7 @@ function createObstacle(){
     obstacle={lane:Math.floor(Math.random()*3), y:-60};
     const sides=["שמאל","מרכז","ימין"];
     const safe = obstacle.lane===0?"ימין":obstacle.lane===2?"שמאל":"מרכז";
-    speak(`סכנה! מכשול ב${sides[obstacle.lane]} פנה ל${safe}`);
+    speak(`סכנה מכשול ב${sides[obstacle.lane]} פנה ל${safe}`);
 }
 
 function drawObstacle(){
@@ -119,20 +135,23 @@ function update(){
     if(obstacle.y>600){
         score++;
         points++;
+        localStorage.setItem("points",points);
         createObstacle();
     }
 
     if(obstacle.y>450 && obstacle.y<560){
         if(obstacle.lane===lane){
             gameRunning=false;
-            speak("התנגשות");
-            alert("נפסלת! ניקוד: "+score);
-            backToMenu();
+            speak("התנגשות המשחק נגמר");
+            setTimeout(()=>{
+                alert("נפסלת! ניקוד: "+score);
+                backToMenu();
+            },200);
         }
     }
 
     document.getElementById("hud").innerText=
-        "ניקוד: "+score+" | נקודות כוללות: "+points;
+        "ניקוד: "+score+" | נקודות: "+points;
 
     requestAnimationFrame(update);
 }
@@ -162,6 +181,7 @@ function openShop(){
 function buySkin(color,cost){
     if(points>=cost){
         skin=color;
+        localStorage.setItem("skin",skin);
         alert("סקין נבחר!");
     } else {
         alert("אין מספיק נקודות!");
@@ -174,6 +194,7 @@ function showCredits(){
 }
 
 function backToMenu(){
+    gameRunning=false;
     document.getElementById("game").classList.add("hidden");
     document.getElementById("shop").classList.add("hidden");
     document.getElementById("credits").classList.add("hidden");
