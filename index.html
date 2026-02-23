@@ -2,7 +2,7 @@
 <html lang="he">
 <head>
 <meta charset="UTF-8">
-<title>משחק רכב ביומימיקרי</title>
+<title>רכב נמלה Ultimate עם חץ</title>
 <style>
 body{
     margin:0;
@@ -69,10 +69,10 @@ let score = 0;
 let points = parseInt(localStorage.getItem("points")) || 0;
 let skin = localStorage.getItem("skin") || "blue";
 let gameRunning = false;
+let safeSide = "מרכז";
 
-/* ================== TTS מקצועי ================== */
+/* ================== TTS מקצועי מהיר ================== */
 let voice = null;
-
 function initVoice() {
     const voices = speechSynthesis.getVoices();
     voice = voices.find(v => v.lang.includes("he")) || voices[0];
@@ -83,10 +83,15 @@ function speak(text){
     speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.voice = voice;
-    utter.rate = 1.15;
+    utter.rate = 2;  // מהיר יותר
     utter.pitch = 1;
     speechSynthesis.speak(utter);
 }
+
+/* ================== טען חץ ================== */
+const arrowImg = new Image();
+arrowImg.crossOrigin = "anonymous";
+arrowImg.src = "https://image.shutterstock.com/image-vector/simple-3d-red-arrow-indicates-260nw-2425195833.jpg";
 
 /* ================== פונקציות גרפיקה ================== */
 function drawRoad(){
@@ -113,17 +118,21 @@ function drawObstacle(){
     ctx.fillRect(x,obstacle.y,80,60);
 }
 
+function drawArrow(){
+    if(safeSide==="מרכז") return; // אין חץ אם צד פנוי לא ברור
+    const x = safeSide==="ימין"?260:40;
+    const y = 400;
+    ctx.drawImage(arrowImg, x, y, 80, 80);
+}
+
 /* ================== לוגיקה ================== */
 function createObstacle(){
     obstacle = {lane: Math.floor(Math.random()*3), y: -60};
     const sides=["שמאל","מרכז","ימין"];
-    let safeSide;
 
-    if(obstacle.lane === 0) safeSide = "ימין";           // שמאל → ימין
-    else if(obstacle.lane === 2) safeSide = "שמאל";     // ימין → שמאל
-    else {                                              // מרכז → צד פנוי לפי הרכב
-        safeSide = (lane === 0) ? "ימין" : "שמאל";
-    }
+    if(obstacle.lane === 0) safeSide = "ימין";
+    else if(obstacle.lane === 2) safeSide = "שמאל";
+    else safeSide = (lane===0) ? "ימין" : "שמאל";
 
     const obstacleSide = sides[obstacle.lane];
     speak(`סכנה! יש מכשול ב${obstacleSide}! פנה ל${safeSide}`);
@@ -136,25 +145,24 @@ function update(){
     drawRoad();
     drawCar();
     drawObstacle();
+    drawArrow();  // מציג חץ אדום לפי צד בטוח
 
     obstacle.y += speed;
 
-    if(obstacle.y > 600){
+    if(obstacle.y>600){
         score++;
         points++;
         localStorage.setItem("points", points);
         createObstacle();
     }
 
-    if(obstacle.y > 450 && obstacle.y < 560){
-        if(obstacle.lane === lane){
-            gameRunning=false;
-            speak("התנגשות! המשחק נגמר");
-            setTimeout(()=>{
-                alert("נפסלת! ניקוד: "+score);
-                backToMenu();
-            },200);
-        }
+    if(obstacle.y>450 && obstacle.y<560 && obstacle.lane===lane){
+        gameRunning=false;
+        speak("התנגשות! המשחק נגמר");
+        setTimeout(()=>{
+            alert("נפסלת! ניקוד: "+score);
+            backToMenu();
+        },200);
     }
 
     document.getElementById("hud").innerText=
@@ -190,7 +198,7 @@ function openShop(){
 function buySkin(color, cost){
     if(points >= cost){
         skin=color;
-        points -= cost;                     // מוריד נקודות
+        points -= cost;
         localStorage.setItem("skin", skin);
         localStorage.setItem("points", points);
         alert(`סקין נבחר! נשארו לך ${points} נקודות`);
@@ -212,5 +220,6 @@ function backToMenu(){
     document.getElementById("menu").classList.remove("hidden");
 }
 </script>
+
 </body>
 </html>
