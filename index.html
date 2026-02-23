@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="UTF-8">
+<title>רכב נמלה פרימיום</title>
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:black;
+    color:white;
+    text-align:center;
+    direction:rtl;
+}
+button{
+    padding:12px 25px;
+    font-size:18px;
+    margin:10px;
+    cursor:pointer;
+}
+canvas{
+    display:block;
+    margin:auto;
+    background:linear-gradient(#333,#111);
+}
+.hidden{ display:none; }
+</style>
+</head>
+<body>
+
+<div id="menu">
+    <h1>🚗 רכב נמלה</h1>
+    <button onclick="startGame()">שחקו!</button>
+    <button onclick="openShop()">חנות סקינים</button>
+    <button onclick="showCredits()">קרדיטים</button>
+</div>
+
+<div id="credits" class="hidden">
+    <h2>קרדיטים</h2>
+    <p>כל הזכויות שמורות ליובל</p>
+    <button onclick="backToMenu()">חזרה</button>
+</div>
+
+<div id="shop" class="hidden">
+    <h2>חנות סקינים</h2>
+    <p>נקודות: <span id="pointsDisplay"></span></p>
+    <button onclick="buySkin('blue',0)">כחול (חינם)</button>
+    <button onclick="buySkin('green',5)">ירוק (5 נק')</button>
+    <button onclick="buySkin('gold',10)">זהב (10 נק')</button>
+    <br>
+    <button onclick="backToMenu()">חזרה</button>
+</div>
+
+<div id="game" class="hidden">
+    <canvas id="canvas" width="400" height="600"></canvas>
+    <div id="hud"></div>
+    <button onclick="backToMenu()">חזרה לתפריט</button>
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let lane = 1;
+let obstacle;
+let speed = 4;
+let score = 0;
+let points = 0;
+let gameRunning = false;
+let skin = "blue";
+
+function speak(text){
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang="he-IL";
+    speechSynthesis.speak(u);
+}
+
+function drawRoad(){
+    ctx.fillStyle="#222";
+    ctx.fillRect(0,0,400,600);
+    ctx.strokeStyle="white";
+    ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(133,0); ctx.lineTo(133,600);
+    ctx.moveTo(266,0); ctx.lineTo(266,600);
+    ctx.stroke();
+}
+
+function drawCar(){
+    const colors={blue:"blue",green:"green",gold:"gold"};
+    ctx.fillStyle=colors[skin];
+    const x=[40,160,280][lane];
+    ctx.fillRect(x,480,80,80);
+}
+
+function createObstacle(){
+    obstacle={lane:Math.floor(Math.random()*3), y:-60};
+    const sides=["שמאל","מרכז","ימין"];
+    const safe = obstacle.lane===0?"ימין":obstacle.lane===2?"שמאל":"מרכז";
+    speak(`סכנה! מכשול ב${sides[obstacle.lane]} פנה ל${safe}`);
+}
+
+function drawObstacle(){
+    ctx.fillStyle="red";
+    const x=[40,160,280][obstacle.lane];
+    ctx.fillRect(x,obstacle.y,80,60);
+}
+
+function update(){
+    if(!gameRunning) return;
+
+    ctx.clearRect(0,0,400,600);
+    drawRoad();
+    drawCar();
+    drawObstacle();
+
+    obstacle.y+=speed;
+
+    if(obstacle.y>600){
+        score++;
+        points++;
+        createObstacle();
+    }
+
+    if(obstacle.y>450 && obstacle.y<560){
+        if(obstacle.lane===lane){
+            gameRunning=false;
+            speak("התנגשות");
+            alert("נפסלת! ניקוד: "+score);
+            backToMenu();
+        }
+    }
+
+    document.getElementById("hud").innerText=
+        "ניקוד: "+score+" | נקודות כוללות: "+points;
+
+    requestAnimationFrame(update);
+}
+
+document.addEventListener("keydown",(e)=>{
+    if(!gameRunning) return;
+    if(e.key==="ArrowLeft" && lane>0) lane--;
+    if(e.key==="ArrowRight" && lane<2) lane++;
+});
+
+function startGame(){
+    document.getElementById("menu").classList.add("hidden");
+    document.getElementById("game").classList.remove("hidden");
+    score=0;
+    lane=1;
+    gameRunning=true;
+    createObstacle();
+    update();
+}
+
+function openShop(){
+    document.getElementById("menu").classList.add("hidden");
+    document.getElementById("shop").classList.remove("hidden");
+    document.getElementById("pointsDisplay").innerText=points;
+}
+
+function buySkin(color,cost){
+    if(points>=cost){
+        skin=color;
+        alert("סקין נבחר!");
+    } else {
+        alert("אין מספיק נקודות!");
+    }
+}
+
+function showCredits(){
+    document.getElementById("menu").classList.add("hidden");
+    document.getElementById("credits").classList.remove("hidden");
+}
+
+function backToMenu(){
+    document.getElementById("game").classList.add("hidden");
+    document.getElementById("shop").classList.add("hidden");
+    document.getElementById("credits").classList.add("hidden");
+    document.getElementById("menu").classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
