@@ -2,7 +2,7 @@
 <html lang="he">
 <head>
 <meta charset="UTF-8">
-<title>חיקוי נמלה משחק רכב</title>
+<title>משחק רכב ביומימיקרי</title>
 <style>
 body{
     margin:0;
@@ -45,8 +45,8 @@ canvas{
     <h2>חנות סקינים</h2>
     <p>נקודות: <span id="pointsDisplay"></span></p>
     <button onclick="buySkin('blue',0)">כחול (חינם)</button>
-    <button onclick="buySkin('green',10)">ירוק (10)</button>
-    <button onclick="buySkin('gold',25)">זהב (25)</button>
+    <button onclick="buySkin('green',10)">ירוק (10 נק')</button>
+    <button onclick="buySkin('gold',25)">זהב (25 נק')</button>
     <br>
     <button onclick="backToMenu()">חזרה</button>
 </div>
@@ -58,6 +58,7 @@ canvas{
 </div>
 
 <script>
+/* ================== משתנים עיקריים ================== */
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
@@ -69,15 +70,13 @@ let points = parseInt(localStorage.getItem("points")) || 0;
 let skin = localStorage.getItem("skin") || "blue";
 let gameRunning = false;
 
-/* ================= TTS מקצועי בלי דיליי ================= */
-
+/* ================== TTS מקצועי ================== */
 let voice = null;
 
 function initVoice() {
     const voices = speechSynthesis.getVoices();
     voice = voices.find(v => v.lang.includes("he")) || voices[0];
 }
-
 speechSynthesis.onvoiceschanged = initVoice;
 
 function speak(text){
@@ -89,8 +88,7 @@ function speak(text){
     speechSynthesis.speak(utter);
 }
 
-/* ======================================================== */
-
+/* ================== פונקציות גרפיקה ================== */
 function drawRoad(){
     ctx.fillStyle="#222";
     ctx.fillRect(0,0,400,600);
@@ -109,17 +107,26 @@ function drawCar(){
     ctx.fillRect(x,480,80,80);
 }
 
-function createObstacle(){
-    obstacle={lane:Math.floor(Math.random()*3), y:-60};
-    const sides=["שמאל","מרכז","ימין"];
-    const safe = obstacle.lane===0?"ימין":obstacle.lane===2?"שמאל":"מרכז";
-    speak(`סכנה מכשול ב${sides[obstacle.lane]} פנה ל${safe}`);
-}
-
 function drawObstacle(){
     ctx.fillStyle="red";
     const x=[40,160,280][obstacle.lane];
     ctx.fillRect(x,obstacle.y,80,60);
+}
+
+/* ================== לוגיקה ================== */
+function createObstacle(){
+    obstacle = {lane: Math.floor(Math.random()*3), y: -60};
+    const sides=["שמאל","מרכז","ימין"];
+    let safeSide;
+
+    if(obstacle.lane === 0) safeSide = "ימין";           // שמאל → ימין
+    else if(obstacle.lane === 2) safeSide = "שמאל";     // ימין → שמאל
+    else {                                              // מרכז → צד פנוי לפי הרכב
+        safeSide = (lane === 0) ? "ימין" : "שמאל";
+    }
+
+    const obstacleSide = sides[obstacle.lane];
+    speak(`סכנה! יש מכשול ב${obstacleSide}! פנה ל${safeSide}`);
 }
 
 function update(){
@@ -130,19 +137,19 @@ function update(){
     drawCar();
     drawObstacle();
 
-    obstacle.y+=speed;
+    obstacle.y += speed;
 
-    if(obstacle.y>600){
+    if(obstacle.y > 600){
         score++;
         points++;
-        localStorage.setItem("points",points);
+        localStorage.setItem("points", points);
         createObstacle();
     }
 
-    if(obstacle.y>450 && obstacle.y<560){
-        if(obstacle.lane===lane){
+    if(obstacle.y > 450 && obstacle.y < 560){
+        if(obstacle.lane === lane){
             gameRunning=false;
-            speak("התנגשות המשחק נגמר");
+            speak("התנגשות! המשחק נגמר");
             setTimeout(()=>{
                 alert("נפסלת! ניקוד: "+score);
                 backToMenu();
@@ -156,12 +163,14 @@ function update(){
     requestAnimationFrame(update);
 }
 
+/* ================== אירועי מקלדת ================== */
 document.addEventListener("keydown",(e)=>{
     if(!gameRunning) return;
     if(e.key==="ArrowLeft" && lane>0) lane--;
     if(e.key==="ArrowRight" && lane<2) lane++;
 });
 
+/* ================== פונקציות ממשק ================== */
 function startGame(){
     document.getElementById("menu").classList.add("hidden");
     document.getElementById("game").classList.remove("hidden");
@@ -175,14 +184,16 @@ function startGame(){
 function openShop(){
     document.getElementById("menu").classList.add("hidden");
     document.getElementById("shop").classList.remove("hidden");
-    document.getElementById("pointsDisplay").innerText=points;
+    document.getElementById("pointsDisplay").innerText = points;
 }
 
-function buySkin(color,cost){
-    if(points>=cost){
+function buySkin(color, cost){
+    if(points >= cost){
         skin=color;
-        localStorage.setItem("skin",skin);
-        alert("סקין נבחר!");
+        points -= cost;                     // מוריד נקודות
+        localStorage.setItem("skin", skin);
+        localStorage.setItem("points", points);
+        alert(`סקין נבחר! נשארו לך ${points} נקודות`);
     } else {
         alert("אין מספיק נקודות!");
     }
@@ -201,6 +212,5 @@ function backToMenu(){
     document.getElementById("menu").classList.remove("hidden");
 }
 </script>
-
 </body>
 </html>
